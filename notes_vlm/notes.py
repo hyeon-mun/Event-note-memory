@@ -274,3 +274,65 @@ class VisualMemory:
         self.img[1 + r * self.S:1 + (r + 1) * self.S, 1 + c * self.S:1 + (c + 1) * self.S] = np.asarray(crop)[..., :3]
         self.n += 1
         return True
+
+
+class CountingNoteMemory(NoteMemory):
+    """v9: a note whose key (its measured colours) matches one of the previous REPEAT notes is the same event again:
+    it is counted ("... (x3)") and moved to the end instead of added, so repeated events (a lamp that blinks on and off,
+    a button pressed several times) stay countable and do not push older notes out of the window."""
+    REPEAT = 2
+
+    def __init__(self, burst=0):
+        super().__init__(burst)
+        self.keys, self.count = [], []
+
+    def add(self, t, note, key=None):
+        key = note if key is None else key
+        j = next((i for i in range(len(self.keys) - 1, max(len(self.keys) - 1 - self.REPEAT, -1), -1) if self.keys[i] == key), None)
+        if j is not None:
+            c = self.count.pop(j) + 1; self.keys.pop(j); self.notes.pop(j)
+            self.keys.append(key); self.count.append(c)
+            self.notes.append(f"{note[:-1]} (x{c})." if note.endswith(".") else f"{note} (x{c})")
+        elif t - self.last <= self.burst and self.notes:
+            self.keys[-1], self.count[-1], self.notes[-1] = key, 1, note
+        else:
+            self.keys.append(key); self.count.append(1); self.notes.append(note)
+        self.last = t
+
+
+def measured_colors(after, before, mask, vocab="html"):
+    """v9: measured_color for every connected region of removed pixels (objects removed together, e.g. several cubes
+    of a cue), left to right; the largest region alone when there is only one."""
+    from scipy import ndimage
+    from css4 import CSS4
+    V = HTML16 if vocab == "html" else CSS4
+    m = mask & (np.abs(np.asarray(after).astype(np.int16) - np.asarray(before).astype(np.int16)).max(-1) > DPIX)
+    lab, n = ndimage.label(ndimage.binary_dilation(m, iterations=4))
+    out = []
+    for k in range(1, n + 1):
+        r = m & (lab == k)
+        if r.sum() < NPIX // 2:
+            continue
+        px = np.asarray(before)[r][:, :3].astype(np.float32)
+        qx = np.asarray(after)[r][:, :3].astype(np.float32)
+        ch = lambda z: z / (z.sum(-1, keepdims=True) + 1)
+        if np.linalg.norm(ch(px).mean(0) - ch(qx).mean(0)) < MIN_CHROMA:   # shading of an unchanged surface, not a removed object
+            continue
+        s = px.max(1) - px.min(1)
+        c = px[s >= np.quantile(s, 0.75)].mean(0)
+        out.append((np.nonzero(r)[1].mean(), min(V, key=lambda q: ((np.array([int(V[q][i:i + 2], 16) for i in (1, 3, 5)]) - c) ** 2).sum())))
+    return [c for _, c in sorted(out)]
+
+
+MIN_CHROMA = 0.04
+
+
+def multi_color_note(note, names):
+    """v9: 'Gone:' note naming every removed region with its measured colour and the noun of the VLM's first object."""
+    if note is None or not names or not note.startswith("Gone: "):
+        return note
+    first = note[len("Gone: "):].rstrip(".").split(",")[0].strip().split()
+    noun = first[-1] if first else "object"
+    if len(names) == 1:
+        return color_note(note, names[0], True)
+    return "Gone: " + ", ".join(f"a {c} {noun}" for c in names) + "."

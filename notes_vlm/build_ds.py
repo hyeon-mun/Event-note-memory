@@ -5,15 +5,16 @@ usage: build_ds.py TID SRC_DIR DST_DIR [V]   (V=2: Scribe write rule, no burst m
 import glob, json, os, shutil, sys
 import numpy as np, pandas as pd, pyarrow as pa, pyarrow.parquet as pq
 
-from notes import color_note, gone_note, measured_color, BURST, ChangeNoteWriter, NoteMemory, NoteWriter, episode_events, with_notes
+from notes import color_note, gone_note, measured_color, measured_colors, multi_color_note, BURST, ChangeNoteWriter, CountingNoteMemory, NoteMemory, NoteWriter, episode_events, with_notes
 
 tid, src, dst = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 v = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+v9 = v == 9                                                     # v9 = v6 + touch notes (touch.py) + every removed object + repeat counts
 p8 = v == 8                                                     # v8 = periodic baseline: full-frame scene caption every PERIOD steps
 v7 = v == 7                                                     # v7 = v6 without the t=0 scene note
-v6 = v in (6, 7)                                                # v6 = v5 with the HTML colour vocabulary, first object only
-v5 = v in (5, 6, 7)                                                  # v5 = v4 + measured colour name
-v4, v = v in (4, 5, 6, 7), 3 if v in (4, 5, 6, 7, 8) else v          # v4 = v3 captions, only the 'gone' side kept
+v6 = v in (6, 7, 9)                                              # v6 = v5 with the HTML colour vocabulary, first object only
+v5 = v in (5, 6, 7, 9)                                                # v5 = v4 + measured colour name
+v4, v = v in (4, 5, 6, 7, 9), 3 if v in (4, 5, 6, 7, 8, 9) else v          # v4 = v3 captions, only the 'gone' side kept
 PERIOD = 50
 mm = f"/data/workspaces/mikasa/data_mikasa_robo/mm/t{tid:02d}"
 top = np.load(f"{mm}/top.npy", mmap_mode="r"); state = np.load(f"{mm}/state.npy")
@@ -46,7 +47,17 @@ for e, t in flat:
 json.dump({int(e): v for e, v in notes.items()}, open(ev_json, "w"), indent=0)
 if v4:
     notes = {e: [(t, gone_note(n)) for t, n in x if gone_note(n) is not None] for e, x in notes.items()}
-if v5:
+if v9:                                                           # (t, note, key): repeats are matched on the measured colours
+    notes = {e: [(t, multi_color_note(n, cs), ("gone",) + tuple(cs) if cs else None)
+                 for t, n in x for cs in [measured_colors(top[st[e] + t], top[st[e] + before[(e, t)][0]], before[(e, t)][1]) if t > 0 else []]
+                 if t == 0 or cs] for e, x in notes.items()}
+    from touch import touch_events, touch_note, center_crop, object_color, LEAD
+    wrist = np.load(f"{mm}/wrist.npy", mmap_mode="r")
+    for e in range(len(L)):
+        tn = [(te, touch_note(f"a {c} object"), ("touch", c)) for te, k in touch_events(state[st[e]:st[e] + L[e], 2])
+              for c in [object_color(center_crop(wrist[st[e] + max(k - LEAD, 0)]))] if c is not None]
+        notes[e] = sorted(notes.get(e, []) + tn, key=lambda x: x[0])
+elif v5:
     notes = {e: [(t, color_note(n, measured_color(top[st[e] + t], top[st[e] + before[(e, t)][0]], before[(e, t)][1], "html" if v6 else "css4") if t > 0 else None, v6))
                  for t, n in x] for e, x in notes.items()}
 
@@ -56,11 +67,13 @@ if v7:
 # per-frame task strings
 task_of = {}
 def frame_tasks(e, T):
-    out, mem = [], NoteMemory(0 if v >= 2 else BURST)
-    evs = dict(notes.get(e, []))
+    out, mem = [], CountingNoteMemory(0) if v9 else NoteMemory(0 if v >= 2 else BURST)
+    evs = {}
+    for x in notes.get(e, []):
+        evs.setdefault(x[0], []).append(x[1:])
     for t in range(T):
-        if t in evs:
-            mem.add(t, evs[t])
+        for x in evs.get(t, []):
+            mem.add(t, *x)
         out.append(task_of.setdefault(with_notes(base, mem.notes), len(task_of)))
     return np.array(out, np.int64)
 

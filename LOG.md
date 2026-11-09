@@ -333,3 +333,9 @@ memory-critical step reweighting via ΔL = L_flow(no-mem) - L_flow(mem) (pointwi
 - 11/4 12:55: all planned results in (RC-v0 base 0.19/0.14/0.14). GPU 7 idle, so the dropped delay-1000 evals on t50/t53/t56 (v6, base 45k) run now via tools/delay_more7.sh.
 - 11/4 18:xx: all experiments done; GPU monitors (gpuguard, gpu7 usage logs) stopped. Paper: removed C/D placeholder, contribution 2 no longer claims inconsistent notes degrade (v7 contradicts).
 - 11/4: disk cleanup (user OK): deleted 187 intermediate checkpoints in runs/lr; kept the final checkpoint of every run plus long_v6/long_base 45k and 90k (all checkpoints used in the paper). Optimizer states kept. /data free 0.7 TB -> 9.2 TB.
+
+## 11/9 v9: progress memory for the failing Long tasks
+- Diagnosis (v6 45k): Seq/Chain first touch correct 2-14% (below chance), second touch ~0; Bunch notes keep one object of three; BlinkCount repeats are dropped as duplicates. The policy has no memory of what it already did.
+- v9 = v6 + (a) touch notes: touch detected from EE height (dip >=5 cm, emitted after 2 cm rise), object colour measured on the wrist crop 6 steps before (chromaticity vs border background, HTML16); (b) every removed region named (measured colours, chroma-change filter); (c) repeat counting: a note matching one of the previous 2 by measured colours is counted (xN) and moved to the end.
+- Online (lrbridge/server.py NOTES_V=9) and offline (build_ds.py 9) touch paths checked identical on 15 demo episodes.
+- tools/v9.sh: build 26 tasks -> merge long_v9 -> train pi05_long_v9 (v6 recipe, stop 45k) -> 26-task eval on GPU 7.
