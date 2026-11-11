@@ -5,7 +5,7 @@ usage: build_ds.py TID SRC_DIR DST_DIR [V]   (V=2: Scribe write rule, no burst m
 import glob, json, os, shutil, sys
 import numpy as np, pandas as pd, pyarrow as pa, pyarrow.parquet as pq
 
-from notes import color_note, gone_note, measured_color, measured_colors, multi_color_note, BURST, ChangeNoteWriter, CountingNoteMemory, NoteMemory, NoteWriter, episode_events, with_notes
+from notes import K, K9, color_note, gone_note, measured_color, measured_colors, multi_color_note, BURST, ChangeNoteWriter, CountingNoteMemory, NoteMemory, NoteWriter, episode_events, with_notes
 
 tid, src, dst = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 v = int(sys.argv[4]) if len(sys.argv) > 4 else 1
@@ -74,7 +74,7 @@ def frame_tasks(e, T):
     for t in range(T):
         for x in evs.get(t, []):
             mem.add(t, *x)
-        out.append(task_of.setdefault(with_notes(base, mem.notes), len(task_of)))
+        out.append(task_of.setdefault(with_notes(base, mem.notes, K9 if v9 else K), len(task_of)))
     return np.array(out, np.int64)
 
 shutil.rmtree(dst, ignore_errors=True); os.makedirs(dst)

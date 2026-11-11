@@ -35,7 +35,7 @@ vmem_on = "observation.images.memory" in cfg.input_features              # visua
 note_log = open(os.environ["NOTE_LOG"], "a") if os.environ.get("NOTE_LOG") else None
 if notes_on or vmem_on:
     sys.path.insert(0, "/data/workspaces/mikasa/research/notes_vlm")
-    from notes import color_note, gone_note, measured_color, measured_colors, multi_color_note, ChangeNoteWriter, CountingNoteMemory, EventDetector, NoteMemory, NoteWriter, Scribe, VisualMemory, with_notes
+    from notes import K, K9, color_note, gone_note, measured_color, measured_colors, multi_color_note, ChangeNoteWriter, CountingNoteMemory, EventDetector, NoteMemory, NoteWriter, Scribe, VisualMemory, with_notes
     from touch import TouchDetector, touch_note, center_crop, object_color, LEAD
 if notes_on:
     writer = ChangeNoteWriter() if notes_v3 else NoteWriter()
@@ -121,7 +121,7 @@ with Listener(("127.0.0.1", port), authkey=b"seqpol") as lst:
                                     if note_log: print(t, "Touched:", c, file=note_log, flush=True)
                         pending = ev and t > 0 and not notes_v2
                         t += 1
-                        task = with_notes(task, mem.notes)
+                        task = with_notes(task, mem.notes, K9 if notes_v9 else K)
                     if vmem_on:                                     # same write rule as the demos (build_vis.py)
                         top_u8 = arr(o["rgb"])[..., :3]
                         if vdet(np.ascontiguousarray(top_u8), arr(o["proprio"]).astype(np.float64)) and vt > 0:

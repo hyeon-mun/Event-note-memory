@@ -7,7 +7,7 @@ export PROC_TITLE="python main.py" PYTHONPATH=/data/workspaces/mikasa/research/t
 export HF_DATASETS_CACHE=/data/workspaces/mikasa/cache/hf_datasets
 P=/data/workspaces/mikasa/envs/lr/bin/python; LT=/data/workspaces/mikasa/envs/lr/bin/lerobot-train
 M=/data/workspaces/mikasa/data_mikasa_robo; N=pi05_long_v9
-COMMON="--policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base --policy.dtype=bfloat16 --policy.gradient_checkpointing=true --policy.chunk_size=10 --policy.n_action_steps=5 --policy.push_to_hub=false --log_freq=100 --num_workers=6 --wandb.enable=false"
+COMMON="--policy.type=pi05 --policy.pretrained_path=lerobot/pi05_base --policy.dtype=bfloat16 --policy.gradient_checkpointing=true --policy.chunk_size=10 --policy.n_action_steps=5 --policy.tokenizer_max_length=320 --policy.push_to_hub=false --log_freq=100 --num_workers=6 --wandb.enable=false"
 TASKS="$(seq 50 72) 82 83 84"
 echo "build $(date)"
 for t in $TASKS; do
@@ -16,6 +16,7 @@ for t in $TASKS; do
   (cd notes_vlm; CUDA_VISIBLE_DEVICES=7 $P -W ignore build_ds.py $t $M/data_lerobot/$name $M/notes/t${t}_v9 9 2>&1 | grep -v -i "warn\|kwargs\|Loading" | sed "s/^/t$t /")
 done
 [ -f $M/notes/long_v9/meta/info.json ] || $P -W ignore tools/merge_ds.py $M/notes/long_v9 $(for t in $TASKS; do echo $M/notes/t${t}_v9; done) > logs/merge_long_v9.log 2>&1 || { echo "merge failed"; exit 1; }
+[ -n "$BUILD_ONLY" ] && exit 0
 echo "train $(date)"
 CUDA_VISIBLE_DEVICES=7 setsid $LT --dataset.repo_id=local/$N --dataset.root=$M/notes/long_v9 $COMMON --steps=90000 --save_freq=5000 --batch_size=16 --output_dir=runs/lr/$N > runs/lr/$N.log 2>&1 &
 TP=$!; C=runs/lr/$N/checkpoints/045000/pretrained_model/model.safetensors

@@ -249,10 +249,13 @@ def color_note(note, name, first=False):
     return "Gone: " + (COLOR_WORDS.sub(name, b, count=1) if COLOR_WORDS.search(b) else re.sub(r"^((an?|the) )?", lambda g: f"{g.group(0) or 'a '}{name} ", b, count=1))
 
 
-def with_notes(instr, notes):
+def with_notes(instr, notes, k=K):
     if not notes:
         return instr
-    return instr + " Notes: " + " ".join(f"({i + 1}) {n}" for i, n in enumerate(notes[-K:]))
+    return instr + " Notes: " + " ".join(f"({i + 1}) {n}" for i, n in enumerate(notes[-k:]))
+
+
+K9 = 16                                                     # v9 window: cue notes + one touch note per sub-step (Seq7: 7 + 8)
 
 
 class VisualMemory:
