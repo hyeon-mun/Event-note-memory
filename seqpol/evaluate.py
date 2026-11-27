@@ -148,6 +148,7 @@ class RemoteRunner:
         return torch.from_numpy(np.frombuffer(b, dtype=dt).reshape(shape).copy())
 
 
+ORACLE_V = os.environ.get("ORACLE_V", "")             # log / state / both: oracle notes from the env state (notes_vlm/oracle.py)
 SWAP = os.environ.get("NOTE_SWAP", "")                   # "oracle" / "wrong": replace the colour of online "Gone:" notes
 HTML_NAMES = ["red", "lime", "blue", "yellow", "fuchsia", "aqua", "maroon", "orange", "teal"]   # env colour index -> v6 vocabulary
 
@@ -187,7 +188,15 @@ def run_task(runner, tid, n_eps, start_seed, log=None, ep_lo=0, sim_backend="gpu
         if swap: runner.reset(instr, tid, swap)
         else: runner.reset(instr, tid)
         ok, n, frames = False, 0, []
+        if ORACLE_V:
+            sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../notes_vlm"))
+            from oracle import Oracle, RunMemory, env_state, oracle_task
+            orc, omem = Oracle(tt["env_id"]), RunMemory()
         for _ in range(int(env.max_episode_steps)):
+            if ORACLE_V:                                     # frame n sees the env state after action n-1
+                for nt, k in orc.step(n, env_state(env.unwrapped)):
+                    omem.add(nt, k)
+                runner.instr = oracle_task(instr, omem, orc, ORACLE_V)
             if video_dir:
                 frames.append(np.concatenate([obs["rgb"][0, ..., :3].cpu().numpy(), obs["rgb"][0, ..., 3:].cpu().numpy()], 1))
             a = runner.act(obs).to(env.unwrapped.device)[None]

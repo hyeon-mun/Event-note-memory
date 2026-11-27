@@ -18,7 +18,7 @@ done
 [ -f $M/notes/long_v9/meta/info.json ] || $P -W ignore tools/merge_ds.py $M/notes/long_v9 $(for t in $TASKS; do echo $M/notes/t${t}_v9; done) > logs/merge_long_v9.log 2>&1 || { echo "merge failed"; exit 1; }
 [ -n "$BUILD_ONLY" ] && exit 0
 echo "train $(date)"
-CUDA_VISIBLE_DEVICES=7 setsid $LT --dataset.repo_id=local/$N --dataset.root=$M/notes/long_v9 $COMMON --steps=90000 --save_freq=5000 --batch_size=16 --output_dir=runs/lr/$N > runs/lr/$N.log 2>&1 &
+CUDA_VISIBLE_DEVICES=7 setsid $LT --dataset.repo_id=local/$N --dataset.root=$M/notes/long_v9 $COMMON --steps=90000 --save_freq=15000 --batch_size=16 --output_dir=runs/lr/$N > runs/lr/$N.log 2>&1 &
 TP=$!; C=runs/lr/$N/checkpoints/045000/pretrained_model/model.safetensors
 until [ -f $C ] || ! kill -0 $TP 2>/dev/null; do sleep 60; done
 sleep 120; kill -- -$TP 2>/dev/null; sleep 30; kill -9 -- -$TP 2>/dev/null

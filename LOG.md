@@ -339,3 +339,12 @@ memory-critical step reweighting via ΔL = L_flow(no-mem) - L_flow(mem) (pointwi
 - v9 = v6 + (a) touch notes: touch detected from EE height (dip >=5 cm, emitted after 2 cm rise), object colour measured on the wrist crop 6 steps before (chromaticity vs border background, HTML16); (b) every removed region named (measured colours, chroma-change filter); (c) repeat counting: a note matching one of the previous 2 by measured colours is counted (xN) and moved to the end.
 - Online (lrbridge/server.py NOTES_V=9) and offline (build_ds.py 9) touch paths checked identical on 15 demo episodes.
 - tools/v9.sh: build 26 tasks -> merge long_v9 -> train pi05_long_v9 (v6 recipe, stop 45k) -> 26-task eval on GPU 7.
+
+## 11/27 weekend: all 8 GPUs (user), literature update, reframing (PLAN_1127.md)
+- notes_lit_4.md: no memory method reports the hard MIKASA tasks; closest are UniMem, HeLM (event text incl. own actions).
+- Running: v9 s1 (GPU 7, tokenizer 320), seeds 2/3 of long_v6 and long_base (GPU 0-3), v9 s2 (GPU 4) via tools/seedrun.sh
+  (save only at 45k, then 26-task eval on the same GPU).
+- Privileged demos: tools/collect_priv.py wraps the benchmark's motion-planning collector and saves small integer env
+  tensors per step (touched_cubes_idx, press_count, swap_pairs, signal_step, ...). tools/collect_all.sh: 17 tasks x 4
+  shards (GPU 5/6 for rendering). Note: the SeqOfColors instruction says "any order" but the env requires the shown order.
+- notes_vlm/oracle.py: oracle log / compiled state notes from those tensors; build_oracle.py (offline), evaluate.py ORACLE_V (online).
