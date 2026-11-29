@@ -348,3 +348,9 @@ memory-critical step reweighting via ΔL = L_flow(no-mem) - L_flow(mem) (pointwi
   tensors per step (touched_cubes_idx, press_count, swap_pairs, signal_step, ...). tools/collect_all.sh: 17 tasks x 4
   shards (GPU 5/6 for rendering). Note: the SeqOfColors instruction says "any order" but the env requires the shown order.
 - notes_vlm/oracle.py: oracle log / compiled state notes from those tensors; build_oracle.py (offline), evaluate.py ORACLE_V (online).
+
+## 11/30 seeds done, E1 training
+- Seeds (docs/RESULTS.md R9): easy-9 mean base 0.10±0.01, v6 0.28±0.07, v9 0.26±0.02; hard-17 all <=0.03.
+- Conversion of the privileged demos was CPU-bound (load ~480 from 30 eval processes): tools/e1b.sh converted the
+  last 6 tasks in parallel. p17_{base,log,state} merged (17 tasks x 125 eps; log prompts max 207 tokens).
+- E1 training from 06:11: pi05_p17_state GPU 6, pi05_p17_base GPU 5, pi05_p17_log GPU 7 (tools/e1c.sh), ~1.1 step/s.
