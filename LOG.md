@@ -354,3 +354,8 @@ memory-critical step reweighting via ΔL = L_flow(no-mem) - L_flow(mem) (pointwi
 - Conversion of the privileged demos was CPU-bound (load ~480 from 30 eval processes): tools/e1b.sh converted the
   last 6 tasks in parallel. p17_{base,log,state} merged (17 tasks x 125 eps; log prompts max 207 tokens).
 - E1 training from 06:11: pi05_p17_state GPU 6, pi05_p17_base GPU 5, pi05_p17_log GPU 7 (tools/e1c.sh), ~1.1 step/s.
+- 11/30 07:4x all three E1 runs died at step 5517: corrupt wrist videos in data_priv/t62 and t65 (encoded under CPU
+  load ~480). tools/e1d.sh re-converted both, re-merged, decode-checked every video (tools/vcheck.py), then started
+  2 seeds x {state, base, log} at 10:50 on GPUs 0,1,2,5,6,7 (seedrun.sh, TASKS = 17, ORACLE_V online, ng 3).
+- Note: Seq and Chain demos of the same length are identical trajectories (same collector seeds; the env requires
+  the shown order in both), only the instruction differs.
